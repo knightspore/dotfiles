@@ -49,15 +49,13 @@ vim.pack.add({
     'https://github.com/fatih/vim-go',
     'https://github.com/folke/trouble.nvim',
     'https://github.com/folke/which-key.nvim',
-    'https://github.com/hrsh7th/cmp-buffer',
-    'https://github.com/hrsh7th/cmp-nvim-lsp',
-    'https://github.com/hrsh7th/cmp-path',
-    'https://github.com/hrsh7th/nvim-cmp',
     'https://github.com/mason-org/mason.nvim',
     'https://github.com/neovim/nvim-lspconfig',
     'https://github.com/nvim-lua/plenary.nvim',
     'https://github.com/nvim-telescope/telescope-ui-select.nvim',
     'https://github.com/nvim-treesitter/nvim-treesitter-context',
+    'https://github.com/saghen/blink.lib',
+    'https://github.com/saghen/blink.cmp',
     'https://github.com/tpope/vim-fugitive',
     'https://github.com/tpope/vim-surround',
     { src = 'https://github.com/catppuccin/nvim',                 name = "catppuccin" },
@@ -72,8 +70,6 @@ require('nvim-highlight-colors').setup({ enable_tailwind = true })
 vim.cmd.colorscheme "catppuccin"
 
 -- LSP
-
-vim.lsp.config("*", { capabilities = require('cmp_nvim_lsp').default_capabilities() })
 
 vim.api.nvim_create_autocmd("LspAttach", {
     callback = function(args)
@@ -154,22 +150,16 @@ vim.diagnostic.config({
 
 -- COMPLETION
 
-local cmp = require('cmp')
-
+local cmp = require('blink.cmp')
+cmp.build():pwait()
 cmp.setup({
-    snippet = { expand = function(args) vim.snippet.expand(args.body) end },
-    sources = { { name = 'nvim_lsp' }, { name = 'buffer' }, { name = 'path' }, },
-    mapping = cmp.mapping.preset.insert({
-        -- Autocompletion
-        ['<CR>'] = cmp.mapping.confirm({ select = true }),
-        ['<Tab>'] = cmp.mapping.confirm({ select = true }),
-        ['<C-Space>'] = cmp.mapping.complete(),
-        ['<C-e>'] = cmp.mapping.abort(),
-    }),
+    keymap = { preset = "super-tab" },
+    completion = { documentation = { auto_show = true } },
+    signature = { enabled = true }
 })
 
 -- TREESITTER
- 
+
 require("nvim-treesitter").install({ "bash", "c", "comment", "css", "go", "html", "javascript", "jsdoc", "json",
     "lua", "markdown", "php",
     "python", "rust", "sql", "tsx", "twig", "typescript", "vim", "vimdoc", "yaml" })
