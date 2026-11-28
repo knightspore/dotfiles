@@ -36,10 +36,9 @@ vim.api.nvim_create_autocmd('PackChanged', {
             ['nvim-treesitter'] = 'TSUpdate',
             ['vim-go'] = 'GoUpdateBinaries',
         }
-        local cmd = cmds[ev.data.spec.name]
-        if cmd and (ev.data.kind == 'install' or ev.data.kind == 'update') then
+        if cmds[ev.data.spec.name] and (ev.data.kind == 'install' or ev.data.kind == 'update') then
             if not ev.data.active then vim.cmd.packadd(ev.data.spec.name) end
-            vim.cmd(cmd)
+            vim.cmd(cmds[ev.data.spec.name])
         end
     end,
 })
@@ -49,13 +48,14 @@ vim.pack.add({
     'https://github.com/fatih/vim-go',
     'https://github.com/folke/trouble.nvim',
     'https://github.com/folke/which-key.nvim',
+    'https://github.com/lewis6991/gitsigns.nvim',
     'https://github.com/mason-org/mason.nvim',
     'https://github.com/neovim/nvim-lspconfig',
     'https://github.com/nvim-lua/plenary.nvim',
     'https://github.com/nvim-telescope/telescope-ui-select.nvim',
     'https://github.com/nvim-treesitter/nvim-treesitter-context',
-    'https://github.com/saghen/blink.lib',
     'https://github.com/saghen/blink.cmp',
+    'https://github.com/saghen/blink.lib',
     'https://github.com/tpope/vim-fugitive',
     'https://github.com/tpope/vim-surround',
     { src = 'https://github.com/catppuccin/nvim',                 name = "catppuccin" },
@@ -102,51 +102,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 require('mason').setup()
 
-for _, lsp in pairs({ { "bashls" }, { "clangd" }, { "cssls" }, { "dockerls" }, { "eslint" }, { "gopls" }, { "gdscript" }, { "gdshader_lsp" }, { "html" }, { "jsonls" }, { "marksman" }, { "tailwindcss" }, { "ts_ls" }, { "yamlls" },
-    { "emmet_ls", {
-        filetypes = { "html", "css", "markdown", "php", "blade", "typescriptreact", "typescript" } }
-    },
-    { "lua_ls", {
-        settings = {
-            Lua = {
-                runtime = { version = 'LuaJIT' },
-                workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false, },
-                telemetry = { enable = false }
-            },
-        }
-    }
-    },
-    { "phpactor", {
-        filetypes = { "php", "blade" },
-        init_options = {
-            ["language_server_worse_reflection.inlay_hints.enable"] = true,
-            ["language_server_worse_reflection.inlay_hints.types"] = true,
-            ["language_server_configuration.auto_config"] = false,
-            ["code_transform.import_globals"] = true,
-            ["language_server_phpstan.enabled"] = true,
-            ["language_server_phpstan.bin"] = os.getenv("HOME") .. "/.config/composer/vendor/bin/phpstan",
-            ["symfony.enabled"] = true,
-        }
-    }
-    }
-}) do
-    local name, config = lsp[1], lsp[2]
-    vim.lsp.enable(name)
-    if config then
-        vim.lsp.config(name, config)
-    end
-end
-
-vim.diagnostic.config({
-    signs = {
-        text = {
-            [vim.diagnostic.severity.ERROR] = '✘',
-            [vim.diagnostic.severity.WARN] = '⚠',
-            [vim.diagnostic.severity.HINT] = '⚑',
-            [vim.diagnostic.severity.INFO] = 'ℹ',
-        },
-    }
-})
+vim.lsp.config('emmet_ls', { filetypes = { "html", "css", "php", "blade", "typescriptreact" } })
+vim.lsp.config('lua_ls',
+    { settings = { Lua = { runtime = { version = 'LuaJIT' }, workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false, }, telemetry = { enable = false } } } })
+vim.lsp.config('phpactor',
+    { filetypes = { "php", "blade" }, init_options = { ["language_server_worse_reflection.inlay_hints.enable"] = true, ["language_server_worse_reflection.inlay_hints.types"] = true, ["language_server_configuration.auto_config"] = false, ["code_transform.import_globals"] = true, ["language_server_phpstan.enabled"] = true, ["language_server_phpstan.bin"] = os.getenv("HOME") .. "/.config/composer/vendor/bin/phpstan", } })
+vim.lsp.enable({ "bashls", "clangd", "cssls", "dockerls", "emmet_ls", "eslint", "gopls",
+    "gdscript", "gdshader_lsp", "html", "jsonls", "lua_ls", "marksman", "phpactor",
+    "tailwindcss", "ts_ls", "yamlls" })
 
 -- COMPLETION
 
@@ -160,14 +123,6 @@ cmp.setup({
 
 -- TREESITTER
 
-require("nvim-treesitter").install({ "bash", "c", "comment", "css", "go", "html", "javascript", "jsdoc", "json",
-    "lua", "markdown", "php",
-    "python", "rust", "sql", "tsx", "twig", "typescript", "vim", "vimdoc", "yaml" })
-
-vim.treesitter.language.register("tsx", "javascriptreact")
-vim.treesitter.language.register("tsx", "typescriptreact")
-
--- highlight + indent, per buffer
 vim.api.nvim_create_autocmd("FileType", {
     callback = function(args)
         local ok = pcall(vim.treesitter.start, args.buf)
@@ -180,23 +135,4 @@ vim.api.nvim_create_autocmd("FileType", {
 -- TELESCOPE
 
 require('trouble').setup()
-local open_with_trouble = require('trouble.sources.telescope').open
-local add_to_trouble = require("trouble.sources.telescope").add
-require('telescope').setup({
-    defaults = {
-        layout_strategy = "vertical",
-        mappings = {
-            i = {
-                ["<C-b>"] = open_with_trouble,
-                ["<C-B>"] = add_to_trouble,
-            },
-            n = {
-                ["<C-b>"] = open_with_trouble,
-                ["<C-B>"] = add_to_trouble,
-            },
-        },
-        selection_caret = "❯",
-        sorting_strategy = "descending",
-    },
-})
 require('telescope').load_extension('ui-select')
