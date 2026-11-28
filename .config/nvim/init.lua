@@ -27,6 +27,7 @@ vim.keymap.set('n', "<leader>Y", "\"+Y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('n', '<leader>gg', ':G ', { desc = "Git prefix" })
 vim.keymap.set('n', '<leader>ff', ":Telescope<CR>", { desc = "Open Telescope" })
 vim.keymap.set('n', '<leader>tt', ':Trouble<CR>', { desc = "Open Trouble" })
+vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
 
 -- PLUGINS
 
@@ -56,6 +57,7 @@ vim.pack.add({
     'https://github.com/nvim-treesitter/nvim-treesitter-context',
     'https://github.com/saghen/blink.cmp',
     'https://github.com/saghen/blink.lib',
+    'https://github.com/stevearc/oil.nvim.git',
     'https://github.com/tpope/vim-fugitive',
     'https://github.com/tpope/vim-surround',
     { src = 'https://github.com/catppuccin/nvim',                 name = "catppuccin" },
@@ -63,11 +65,19 @@ vim.pack.add({
     { src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = "main" },
 })
 
--- THEME
-
+require('mason').setup()
 require("catppuccin").setup({ flavour = "auto", integrations = { mason = true, treesitter_context = true, lsp_trouble = true } })
 require('nvim-highlight-colors').setup({ enable_tailwind = true })
 vim.cmd.colorscheme "catppuccin"
+require('oil').setup()
+require('trouble').setup()
+require('telescope').load_extension('ui-select')
+require('blink.cmp').build():pwait()
+require('blink.cmp').setup({
+    keymap = { preset = "super-tab" },
+    completion = { documentation = { auto_show = true } },
+    signature = { enabled = true }
+})
 
 -- LSP
 
@@ -100,7 +110,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end,
 });
 
-require('mason').setup()
 
 vim.lsp.config('emmet_ls', { filetypes = { "html", "css", "php", "blade", "typescriptreact" } })
 vim.lsp.config('lua_ls',
@@ -111,15 +120,6 @@ vim.lsp.enable({ "bashls", "clangd", "cssls", "dockerls", "emmet_ls", "eslint", 
     "gdscript", "gdshader_lsp", "html", "jsonls", "lua_ls", "marksman", "phpactor",
     "tailwindcss", "ts_ls", "yamlls" })
 
--- COMPLETION
-
-local cmp = require('blink.cmp')
-cmp.build():pwait()
-cmp.setup({
-    keymap = { preset = "super-tab" },
-    completion = { documentation = { auto_show = true } },
-    signature = { enabled = true }
-})
 
 -- TREESITTER
 
@@ -132,7 +132,3 @@ vim.api.nvim_create_autocmd("FileType", {
     end,
 })
 
--- TELESCOPE
-
-require('trouble').setup()
-require('telescope').load_extension('ui-select')
