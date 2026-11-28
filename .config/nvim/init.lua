@@ -12,8 +12,7 @@ vim.opt.wrap = false
 vim.opt.undofile = true
 vim.opt.undolevels = 5000
 vim.opt.scrolloff = 8
-vim.opt.updatetime = 200
-vim.opt.signcolumn = "yes"
+vim.opt.signcolumn = "number"
 vim.opt.cursorline = true
 
 -- KEYMAPS
@@ -25,8 +24,6 @@ vim.keymap.set('n', "N", "Nzzzv", { desc = "Center Prev Search" })
 vim.keymap.set('n', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('v', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('n', "<leader>Y", "\"+Y", { desc = "Copy to System Clipboard" })
-vim.keymap.set('n', '<leader>w', ':NERDTreeToggle<CR>', { desc = "Toggle File Manager" })
-vim.keymap.set('n', '<leader><S-w>', ':NERDTreeFind<CR>', { desc = "Open File Manager on Current File" })
 vim.keymap.set('n', '<leader><S-g>', ':G ', { desc = "Git prefix" })
 vim.keymap.set('n', '<leader>ff', ":Telescope<CR>", { desc = "Open Telescope" })
 vim.keymap.set('n', '<leader>tt', ':Trouble<CR>', { desc = "Open Trouble" })
@@ -61,66 +58,45 @@ vim.pack.add({
     'https://github.com/nvim-lua/plenary.nvim',
     'https://github.com/nvim-telescope/telescope-ui-select.nvim',
     'https://github.com/nvim-treesitter/nvim-treesitter-context',
-    'https://github.com/preservim/nerdtree',
     'https://github.com/tpope/vim-fugitive',
     'https://github.com/tpope/vim-surround',
+    { src = 'https://github.com/catppuccin/nvim',                 name = "catppuccin" },
     { src = 'https://github.com/nvim-telescope/telescope.nvim',   version = "master" },
     { src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = "main" },
-    { src = 'https://github.com/catppuccin/nvim',                 name = "catppuccin" },
 })
 
 -- THEME
 
-require("catppuccin").setup({
-    flavour = vim.o.background == "dark" and "mocha" or "latte",
-    transparent_background = true,
-    styles = { comments = { "italic" } },
-    integrations = {
-        cmp = true,
-        markdown = true,
-        mason = true,
-        treesitter = true,
-        lsp_trouble = true,
-        telescope = { enabled = true },
-    },
-})
-
+require("catppuccin").setup({ flavour = "auto", integrations = { mason = true, treesitter_context = true, lsp_trouble = true } })
 require('nvim-highlight-colors').setup({ enable_tailwind = true })
-
 vim.cmd.colorscheme "catppuccin"
 
 -- LSP
 
-vim.lsp.config("*", {
-    capabilities = require('cmp_nvim_lsp').default_capabilities(),
-})
+vim.lsp.config("*", { capabilities = require('cmp_nvim_lsp').default_capabilities() })
 
 vim.api.nvim_create_autocmd("LspAttach", {
     callback = function(args)
         vim.keymap.set({ "n", "x" }, "<leader>p", function()
-            -- Get file type
-            local ft = vim.bo.filetype
-            local filepath = vim.fn.expand("%:p")
-
-            -- Custom Formatter Commands
-            local commands = {
+            local custom_formatter_cmds = {
                 php = function()
-                    if filepath:find("/services/travel/lavender/") then
+                    if vim.fn.expand("%:p"):find("/services/travel/lavender/") then
                         -- Laravel - Pint
                         local config = os.getenv("HOME") ..
                             "/Developer/stack/services/travel/lavender/pint.json"
-                        vim.cmd("!pint --config=" .. config .. " " .. filepath)
-                    elseif filepath:find("/services/travel/") then
+                        vim.cmd("!pint --config=" .. config .. " " .. vim.fn.expand("%:p"))
+                    elseif vim.fn.expand("%:p"):find("/services/travel/") then
                         -- Travel - PHP-CS-Fixer
                         local config = os.getenv("HOME") ..
                             "/Developer/stack/utilities/php-cs-fixer/.php-cs-fixer.dist.php"
-                        vim.cmd("!PHP_CS_FIXER_IGNORE_ENV=1 php-cs-fixer fix --config=" .. config .. " " .. filepath)
+                        vim.cmd("!PHP_CS_FIXER_IGNORE_ENV=1 php-cs-fixer fix --config=" ..
+                            config .. " " .. vim.fn.expand("%:p"))
                     end
                 end,
             }
 
-            if commands[ft] then
-                commands[ft]()
+            if custom_formatter_cmds[vim.bo.filetype] then
+                custom_formatter_cmds[vim.bo.filetype]()
             else
                 vim.lsp.buf.format({ async = false, timeout_ms = 10000 })
             end
@@ -128,10 +104,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end,
 });
 
-require('mason').setup({})
+require('mason').setup()
 
-local lsps = {
-    { "bashls" }, { "clangd" }, { "cssls" }, { "dockerls" }, { "eslint" }, { "gopls" }, { "gdscript" }, { "gdshader_lsp" }, { "html" }, { "jsonls" }, { "marksman" }, { "tailwindcss" }, { "ts_ls" }, { "yamlls" },
+for _, lsp in pairs({ { "bashls" }, { "clangd" }, { "cssls" }, { "dockerls" }, { "eslint" }, { "gopls" }, { "gdscript" }, { "gdshader_lsp" }, { "html" }, { "jsonls" }, { "marksman" }, { "tailwindcss" }, { "ts_ls" }, { "yamlls" },
     { "emmet_ls", {
         filetypes = { "html", "css", "markdown", "php", "blade", "typescriptreact", "typescript" } }
     },
@@ -158,9 +133,7 @@ local lsps = {
         }
     }
     }
-}
-
-for _, lsp in pairs(lsps) do
+}) do
     local name, config = lsp[1], lsp[2]
     vim.lsp.enable(name)
     if config then
@@ -169,38 +142,23 @@ for _, lsp in pairs(lsps) do
 end
 
 vim.diagnostic.config({
-    underline = true,
-    update_in_insert = false,
-    severity_sort = true,
-    float = {
-        show_header = true,
-        border = "single",
-    },
     signs = {
         text = {
-            [vim.diagnostic.severity.ERROR] = ' ✘',
-            [vim.diagnostic.severity.WARN] = ' ⚠',
-            [vim.diagnostic.severity.HINT] = ' ⚑',
-            [vim.diagnostic.severity.INFO] = ' ℹ'
-        }
+            [vim.diagnostic.severity.ERROR] = '✘',
+            [vim.diagnostic.severity.WARN] = '⚠',
+            [vim.diagnostic.severity.HINT] = '⚑',
+            [vim.diagnostic.severity.INFO] = 'ℹ',
+        },
     }
 })
-
--- Show diagnostics in a floating window on hover
-vim.api.nvim_create_autocmd({ "CursorHold" }, {
-    callback = function()
-        vim.diagnostic.open_float(nil, { focusable = false })
-    end,
-})
-
 
 -- COMPLETION
 
 local cmp = require('cmp')
 
 cmp.setup({
-    sources = { { name = 'path' }, { name = 'nvim_lsp' }, { name = 'buffer', keyword_length = 3 }, },
     snippet = { expand = function(args) vim.snippet.expand(args.body) end },
+    sources = { { name = 'nvim_lsp' }, { name = 'buffer' }, { name = 'path' }, },
     mapping = cmp.mapping.preset.insert({
         -- Autocompletion
         ['<CR>'] = cmp.mapping.confirm({ select = true }),
@@ -211,10 +169,10 @@ cmp.setup({
 })
 
 -- TREESITTER
-local parsers = { "bash", "c", "comment", "css", "go", "html", "javascript", "jsdoc", "json", "lua", "markdown", "php",
-    "python", "rust", "sql", "tsx", "twig", "typescript", "vim", "vimdoc", "yaml" }
-
-require("nvim-treesitter").install(parsers)
+ 
+require("nvim-treesitter").install({ "bash", "c", "comment", "css", "go", "html", "javascript", "jsdoc", "json",
+    "lua", "markdown", "php",
+    "python", "rust", "sql", "tsx", "twig", "typescript", "vim", "vimdoc", "yaml" })
 
 vim.treesitter.language.register("tsx", "javascriptreact")
 vim.treesitter.language.register("tsx", "typescriptreact")
@@ -231,7 +189,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- TELESCOPE
 
-require('trouble').setup({})
+require('trouble').setup()
 local open_with_trouble = require('trouble.sources.telescope').open
 local add_to_trouble = require("trouble.sources.telescope").add
 require('telescope').setup({
@@ -247,7 +205,7 @@ require('telescope').setup({
                 ["<C-B>"] = add_to_trouble,
             },
         },
-        selection_caret = "❯ ",
+        selection_caret = "❯",
         sorting_strategy = "descending",
     },
 })
