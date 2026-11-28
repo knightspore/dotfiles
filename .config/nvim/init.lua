@@ -125,14 +125,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
                 vim.lsp.buf.format({ async = false, timeout_ms = 10000 })
             end
         end, { buffer = args.buf })
-        vim.keymap.set("n", "<F2>", vim.lsp.buf.rename, { buffer = args.buf })
     end,
 });
 
 require('mason').setup({})
 
 local lsps = {
-    { "bashls" }, { "clangd" }, { "cssls" }, { "dockerls" }, { "eslint" }, { "gopls" }, { "gdscript" }, { "gdshader" }, { "html" }, { "jsonls" }, { "marksman" }, { "tailwindcss" }, { "ts_ls" }, { "yamlls" },
+    { "bashls" }, { "clangd" }, { "cssls" }, { "dockerls" }, { "eslint" }, { "gopls" }, { "gdscript" }, { "gdshader_lsp" }, { "html" }, { "jsonls" }, { "marksman" }, { "tailwindcss" }, { "ts_ls" }, { "yamlls" },
     { "emmet_ls", {
         filetypes = { "html", "css", "markdown", "php", "blade", "typescriptreact", "typescript" } }
     },
