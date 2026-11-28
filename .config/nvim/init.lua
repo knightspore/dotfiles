@@ -24,7 +24,7 @@ vim.keymap.set('n', "N", "Nzzzv", { desc = "Center Prev Search" })
 vim.keymap.set('n', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('v', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('n', "<leader>Y", "\"+Y", { desc = "Copy to System Clipboard" })
-vim.keymap.set('n', '<leader><S-g>', ':G ', { desc = "Git prefix" })
+vim.keymap.set('n', '<leader>gg', ':G ', { desc = "Git prefix" })
 vim.keymap.set('n', '<leader>ff', ":Telescope<CR>", { desc = "Open Telescope" })
 vim.keymap.set('n', '<leader>tt', ':Trouble<CR>', { desc = "Open Trouble" })
 
