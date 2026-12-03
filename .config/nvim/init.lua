@@ -55,6 +55,7 @@ vim.pack.add({
     'https://github.com/nvim-lua/plenary.nvim',
     'https://github.com/nvim-telescope/telescope-ui-select.nvim',
     'https://github.com/nvim-treesitter/nvim-treesitter-context',
+    'https://github.com/pwntester/octo.nvim',
     'https://github.com/saghen/blink.cmp',
     'https://github.com/saghen/blink.lib',
     'https://github.com/stevearc/oil.nvim.git',
@@ -70,6 +71,7 @@ require("catppuccin").setup({ flavour = "auto", integrations = { mason = true, t
 require('nvim-highlight-colors').setup({ enable_tailwind = true })
 vim.cmd.colorscheme "catppuccin"
 require('oil').setup()
+require('octo').setup({ file_panel = { size = 10, icons = false } })
 require('trouble').setup()
 require('telescope').load_extension('ui-select')
 require('blink.cmp').build():pwait()
@@ -131,4 +133,3 @@ vim.api.nvim_create_autocmd("FileType", {
         end
     end,
 })
-
