@@ -14,6 +14,7 @@ vim.opt.undolevels = 5000
 vim.opt.scrolloff = 8
 vim.opt.signcolumn = "number"
 vim.opt.cursorline = true
+vim.opt.updatetime = 300
 
 -- KEYMAPS
 
@@ -25,9 +26,80 @@ vim.keymap.set('n', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('v', "<leader>y", "\"+y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('n', "<leader>Y", "\"+Y", { desc = "Copy to System Clipboard" })
 vim.keymap.set('n', '<leader>gg', ':G ', { desc = "Git prefix" })
-vim.keymap.set('n', '<leader>ff', ":Telescope<CR>", { desc = "Open Telescope" })
+vim.keymap.set('n', '<leader>ff', ":Telescope find_files<CR>", { desc = "Telescope: find files" })
+vim.keymap.set('n', '<leader>fg', ":Telescope git_files<CR>", { desc = "Telescope: git files" })
+vim.keymap.set('n', '<leader>fs', ":Telescope live_grep<CR>", { desc = "Telescope: live grep" })
+vim.keymap.set('n', '<leader>fr', ":Telescope oldfiles<CR>", { desc = "Telescope: oldfiles" })
 vim.keymap.set('n', '<leader>tt', ':Trouble<CR>', { desc = "Open Trouble" })
 vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
+
+vim.api.nvim_create_user_command("ShowPR", function()
+    local file = vim.fn.expand("%:p")
+    local line = vim.fn.line(".")
+
+    if file == "" then
+        vim.notify("No file associated with current buffer", vim.log.levels.WARN)
+        return
+    end
+
+    -- Run commands from the file's directory so git/gh find the right repo
+    local file_dir = vim.fn.fnamemodify(file, ":h")
+
+    -- 1. Get the commit hash for the current line
+    local blame_cmd = string.format(
+        "git -C %s blame -L %d,%d --porcelain %s",
+        vim.fn.shellescape(file_dir),
+        line,
+        line,
+        vim.fn.shellescape(file)
+    )
+    local blame_out = vim.fn.system(blame_cmd)
+    local commit = blame_out:match("^(%x+)")
+
+    if not commit or commit:match("^0+$") then
+        vim.notify("Line is uncommitted or not tracked by git", vim.log.levels.WARN)
+        return
+    end
+
+    vim.notify("Searching PR for commit " .. commit:sub(1, 7) .. "...", vim.log.levels.INFO)
+
+    -- 2. Use GitHub CLI to find the merged PR for this commit (runs asynchronously)
+    vim.fn.jobstart({
+        "gh",
+        "pr",
+        "list",
+        "--search",
+        commit,
+        "--state",
+        "merged",
+        "--json",
+        "url",
+        "--jq",
+        ".[0].url",
+    }, {
+        cwd = file_dir,
+        stdout_buffered = true,
+        on_stdout = function(_, data)
+            local url = table.concat(data, ""):gsub("%s+", "")
+            if url ~= "" and url:match("^https?://") then
+                -- 3. Open the URL in Zen Browser on macOS
+                vim.fn.jobstart({ "open", "-a", "Brave Browser", url }, { detach = true })
+            else
+                vim.schedule(function()
+                    vim.notify("No merged PR found for commit " .. commit:sub(1, 7), vim.log.levels.WARN)
+                end)
+            end
+        end,
+        on_stderr = function(_, data)
+            local err = table.concat(data, "\n"):gsub("^%s+", ""):gsub("%s+$", "")
+            if err ~= "" then
+                vim.schedule(function()
+                    vim.notify("gh error: " .. err, vim.log.levels.ERROR)
+                end)
+            end
+        end,
+    })
+end, { desc = "Open the GitHub PR for the current line in Brave Browser" })
 
 -- PLUGINS
 
@@ -70,10 +142,10 @@ require('mason').setup()
 require("catppuccin").setup({ flavour = "auto", integrations = { mason = true, treesitter_context = true, lsp_trouble = true } })
 require('nvim-highlight-colors').setup({ enable_tailwind = true })
 vim.cmd.colorscheme "catppuccin"
-require('oil').setup()
-require('octo').setup({ file_panel = { size = 10, icons = false } })
-require('trouble').setup()
+require('oil').setup({ columns = { "icon", "mtime" } })
+require('octo').setup({ file_panel = { icons = false } })
 require('telescope').load_extension('ui-select')
+require('trouble').setup()
 require('blink.cmp').build():pwait()
 require('blink.cmp').setup({
     keymap = { preset = "super-tab" },
@@ -112,12 +184,25 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end,
 });
 
+vim.api.nvim_create_autocmd("CursorHold", {
+    callback = function()
+        local opts = {
+            focusable = false,
+            close_events = { "BufLeave", "CursorMoved", "InsertEnter", "FocusLost" },
+            border = "rounded",
+            prefix = " ",
+            scope = "cursor",
+        }
+        vim.diagnostic.open_float(nil, opts)
+    end,
+})
+
 
 vim.lsp.config('emmet_ls', { filetypes = { "html", "css", "php", "blade", "typescriptreact" } })
 vim.lsp.config('lua_ls',
     { settings = { Lua = { runtime = { version = 'LuaJIT' }, workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false, }, telemetry = { enable = false } } } })
 vim.lsp.config('phpactor',
-    { filetypes = { "php", "blade" }, init_options = { ["language_server_worse_reflection.inlay_hints.enable"] = true, ["language_server_worse_reflection.inlay_hints.types"] = true, ["language_server_configuration.auto_config"] = false, ["code_transform.import_globals"] = true, ["language_server_phpstan.enabled"] = true, ["language_server_phpstan.bin"] = os.getenv("HOME") .. "/.config/composer/vendor/bin/phpstan", } })
+    { filetypes = { "php", "blade" }, init_options = { ["language_server_worse_reflection.inlay_hints.enable"] = true, ["language_server_worse_reflection.inlay_hints.types"] = true, ["language_server_configuration.auto_config"] = false, ["code_transform.import_globals"] = true, ["language_server_phpstan.enabled"] = true, ["language_server_phpstan.bin"] = os.getenv("HOME") .. "/.composer/vendor/bin/phpstan", } })
 vim.lsp.enable({ "bashls", "clangd", "cssls", "dockerls", "emmet_ls", "eslint", "gopls",
     "gdscript", "gdshader_lsp", "html", "jsonls", "lua_ls", "marksman", "phpactor",
     "tailwindcss", "ts_ls", "yamlls" })
